@@ -1,3 +1,5 @@
+let s:project_root_files = ['shadow-cljs.edn', 'deps.edn', 'project.clj']
+
 func! hearth#path#DetectBabashka()
     if getline(1) =~# '^#!/usr/bin/env bb'
         return 1
@@ -23,18 +25,26 @@ func! hearth#path#DetectShadowJs()
 endfunc
 
 func! hearth#path#GuessRoot()
-    if expand('%:t') ==# 'project.clj' || expand('%:t') ==# 'shadow-cljs.edn'
-        return expand('%:p:h')
-    endif
+    let filename = expand('%:t')
+    for root_file_candidate in s:project_root_files
+        if filename ==# root_file_candidate
+            return expand('%:p:h')
+        endif
+    endfor
 
     " try looking for a project config file:
-    let config = findfile('shadow-cljs.edn')
-    if empty(config)
-        let config = findfile('project.clj')
-    endif
+    let config = ''
+    let relative_to = expand('%:p:h') . ';,' . getcwd() . ';'
+    for root_file_candidate in s:project_root_files
+        let config = findfile(root_file_candidate, relative_to)
+        if !empty(config)
+            break
+        endif
+    endfor
+
     if !empty(config)
         " found it! that should be the root
-        return fnamemodify(config, ':h')
+        return fnamemodify(config, ':p:h')
     endif
 
     let root = fnamemodify(exists('b:java_root') ? b:java_root : fnamemodify(expand('%'), ':p:s?.*\zs[\/]\(src\|test\)[\/].*??'), ':~')
